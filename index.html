@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swarm explorer</title>
+<meta name="description" content="Send a swarm of small robots into a dark building. They map it together and report what is wrong. Scan your own room with your phone and send them there.">
+<link rel="icon" href="assets/robot.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Exo+2:wght@400;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head>
+<body>
+
+<header>
+  <img src="assets/robot.svg" alt="" width="64" height="64">
+  <div>
+    <h1>Swarm explorer</h1>
+    <p>Small robots map a dark place together and report what is wrong.</p>
+  </div>
+  <nav aria-label="Pages"><a href="#explore" id="navExplore">Explore</a><a href="#sites" id="navSites">Sites</a></nav>
+  <button class="big" id="openScan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>Scan a real place</button>
+</header>
+
+<section id="pageSites" hidden></section>
+
+<div id="pageExplore">
+<main>
+  <div class="stage">
+    <div class="tabs" role="group" aria-label="View">
+      <button id="viewMap" aria-pressed="true">Map</button>
+      <button id="viewHeat" aria-pressed="false">How sure</button>
+      <button id="view3d" aria-pressed="false">3D</button>
+      <span id="viewHint"></span>
+    </div>
+    <div class="screen">
+      <canvas id="map" tabindex="0" aria-label="Map the robots are drawing"></canvas>
+      <div id="space" hidden></div>
+      <p id="banner" role="status"></p>
+    </div>
+    <div class="play">
+      <button id="play" class="round" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+      <input id="time" type="range" min="0" max="0" value="0" step="1" aria-label="Go back in time">
+      <output id="clock">0:00</output>
+      <button id="speed" class="plain" aria-label="Speed">1x</button>
+      <button id="again" class="plain">New map</button>
+    </div>
+    <div class="tools" role="group" aria-label="What a press on the map does">
+      <button data-tool="look" aria-pressed="true">Pick a robot</button>
+      <button data-tool="call" aria-pressed="false">Send robots here</button>
+      <button data-tool="break" aria-pressed="false">Break robots</button>
+      <button data-tool="wall" aria-pressed="false">Draw walls</button>
+      <button data-tool="erase" aria-pressed="false">Rub out walls</button>
+    </div>
+  </div>
+
+  <aside>
+    <div id="mission" hidden>
+      <h2 id="missionName"></h2>
+      <p id="missionText"></p>
+      <button class="big" id="saveMission">Save this inspection</button>
+      <button id="leaveMission">Stop inspecting this site</button>
+    </div>
+    <div class="score">
+      <output id="percent">0%</output><span>mapped</span>
+      <div class="meter"><i id="bar"></i></div>
+      <p id="facts"></p>
+    </div>
+    <div id="robotCard" hidden>
+      <h2 id="robotName"></h2>
+      <p id="robotText"></p>
+      <label class="switch"><input type="checkbox" id="onlyIt"><i></i>Show only what it knows</label>
+    </div>
+    <div class="found">
+      <h2>Problems found <b id="foundCount">0</b></h2>
+      <ul id="found"></ul>
+      <p class="note" id="foundNote">Worst first. Scores are our own rules of thumb, not a safety standard.</p>
+      <p id="foundNone">Nothing yet. The robots are looking.</p>
+    </div>
+    <button id="copy" class="plain">Copy the report</button>
+  </aside>
+</main>
+
+<section class="choose">
+  <h2>Pick a place</h2>
+  <div class="places" id="places"></div>
+  <div class="settings">
+    <label class="slider">Robots <output id="robotsOut">20</output><input id="robots" type="range" min="1" max="40" value="20"></label>
+    <label class="slider">Radio distance <output id="radioOut">10 m</output><input id="radio" type="range" min="0" max="60" value="20"></label>
+    <label class="switch"><input type="checkbox" id="batteries" checked><i></i>Batteries run down</label>
+    <label class="switch"><input type="checkbox" id="mixed"><i></i>Scouts and inspectors</label>
+    <label class="switch"><input type="checkbox" id="hide" checked><i></i>Hide practice problems</label>
+    <label class="pick">How they choose <select id="strategy"></select></label>
+  </div>
+</section>
+
+<section class="race">
+  <h2>Race two brains</h2>
+  <p>Same building, same robots, two ways of choosing where to go. Who finishes first?</p>
+  <div class="lanes">
+    <div><div class="lane"><select id="brainA" aria-label="First brain"></select><output id="scoreA">Ready</output></div><canvas id="raceA" aria-label="Map of the first team"></canvas></div>
+    <div><div class="lane"><select id="brainB" aria-label="Second brain"></select><output id="scoreB">Ready</output></div><canvas id="raceB" aria-label="Map of the second team"></canvas></div>
+  </div>
+  <div class="go"><button class="big" id="startRace">Start the race</button><p id="winner" role="status"></p></div>
+</section>
+
+<section>
+  <h2>What every robot keeps doing</h2>
+  <div class="cards five">
+    <figure><img src="assets/look.svg" alt="A robot scanning around itself" width="307" height="280" loading="lazy"><figcaption><h3>Look</h3>It sees what is close by, but never through walls.</figcaption></figure>
+    <figure><img src="assets/remember.svg" alt="A robot on the map it has drawn" width="307" height="280" loading="lazy"><figcaption><h3>Remember</h3>It draws what it saw on its own map.</figcaption></figure>
+    <figure><img src="assets/share.svg" alt="Two robots talking by radio" width="307" height="280" loading="lazy"><figcaption><h3>Share</h3>Robots close enough to talk swap maps.</figcaption></figure>
+    <figure><img src="assets/choose.svg" alt="A robot planning a path to a flag" width="307" height="280" loading="lazy"><figcaption><h3>Choose</h3>It picks a dark spot that no friend has taken.</figcaption></figure>
+    <figure><img src="assets/drive.svg" alt="A robot driving fast" width="307" height="280" loading="lazy"><figcaption><h3>Drive</h3>It takes the shortest way, then looks again.</figcaption></figure>
+  </div>
+</section>
+
+<section class="numbers">
+  <h2>Does a swarm really help?</h2>
+  <div class="two">
+    <div><h3>Time to map a building</h3><div class="bars" id="barsRobots"></div></div>
+    <div><h3>The way they choose matters too</h3><div class="bars" id="barsBrains"></div></div>
+  </div>
+  <p class="note" id="numbersNote"></p>
+</section>
+
+<section>
+  <h2>Where this idea can help</h2>
+  <div class="cards four">
+    <figure><img src="assets/rescue.svg" alt="Robots entering rubble" width="386" height="300" loading="lazy"><figcaption><h3>After an earthquake</h3>Find open ways before the rescue team goes in.</figcaption></figure>
+    <figure><img src="assets/warehouse.svg" alt="A robot between shelves" width="386" height="300" loading="lazy"><figcaption><h3>Warehouses</h3>Check that aisles are clear and safety gear is in place.</figcaption></figure>
+    <figure><img src="assets/tunnel.svg" alt="A robot in a cracked tunnel" width="386" height="300" loading="lazy"><figcaption><h3>Old buildings and tunnels</h3>Look for cracks and hidden rooms.</figcaption></figure>
+    <figure><img src="assets/factory.svg" alt="A robot outside a factory" width="386" height="300" loading="lazy"><figcaption><h3>Factories</h3>Go first when there may be smoke or gas.</figcaption></figure>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p><b>What is real here:</b> the map from your camera, the AI that marks cracks in your pictures, and how the robots share, plan and learn.</p>
+  <p><b>What is practice:</b> the robots are simulated, and in the built-in buildings the app hides the problems itself. Only a finding marked “Seen by the AI” comes from your own pictures.</p>
+  <p><b>About the crack AI:</b> it learned from 94 real photos of road cracks (CrackForest, Shi and others, 2016). It can miss cracks, and cables or branches can fool it, so a person should always check.</p>
+</footer>
+
+<dialog id="scan" aria-labelledby="scanTitle">
+  <div class="top"><h2 id="scanTitle">Scan a real place</h2><button id="closeScan" class="plain">Close</button></div>
+  <div id="scanPick" class="cards four">
+    <button data-scan="room"><img src="assets/scan-turn.svg" alt="" width="528" height="380"><b>My room</b><span>Stand in the middle and turn around once.</span></button>
+    <button data-scan="plan"><img src="assets/remember.svg" alt="" width="307" height="280"><b>A floor plan</b><span>Point at a drawing on paper or a screen.</span></button>
+    <button data-scan="objects"><img src="assets/blocked.svg" alt="" width="386" height="320"><b>Things on a table</b><span>Hold the phone above. Objects become walls.</span></button>
+    <button data-scan="crack"><img src="assets/crack.svg" alt="" width="386" height="320"><b>Check a wall for cracks</b><span>The AI marks a crack and says how sure it is.</span></button>
+  </div>
+  <div id="scanLive" hidden>
+    <p id="scanHint"></p>
+    <div class="finder"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
+    <div class="meter"><i id="scanBar"></i></div>
+    <div class="go"><button class="big" id="useScan">Use this view</button><label class="slider" id="strengthBox">Find more walls <input id="strength" type="range" min="0" max="100" value="50"></label></div>
+  </div>
+  <p id="scanError" role="alert"></p>
+  <p class="note">Your camera opens only after you allow it. The picture stays on this device.</p>
+  <label class="plain file" id="fileBox">Use a photo or video instead<input id="file" type="file" accept="image/*,video/*"></label>
+</dialog>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "swarm-explorer",
+  "version": "1.0.0",
+  "description": "A swarm of small robots maps an unknown building together and reports cracks, blocked paths and missing safety gear, live in the browser.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test",
+    "benchmark": "node scripts/benchmark.js",
+    "train": "node scripts/train.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
