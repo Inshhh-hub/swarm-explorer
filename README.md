@@ -1,5 +1,7 @@
 # Swarm explorer
 
+**Try it live: [swarm-explorer-black.vercel.app](https://swarm-explorer-black.vercel.app)**
+
 A swarm of small robots enters a building it has never seen, maps it as a team, and reports what is wrong: cracks, blocked paths, missing safety gear and hidden rooms. It all runs live in the browser.
 
 ![Twenty robots mapping a warehouse, then the 3D view, the inspection history and the crack check](docs/demo.gif)
@@ -78,7 +80,7 @@ To put it online, import the repository in Vercel. No settings are needed.
 
 ## Privacy
 
-Camera pictures are read on your device and are not uploaded. What gets saved for a site is the map and the list of problems, and only people in that team can open them. You can delete your account from the app.
+Camera pictures are read on your device. When you save an inspection, the app stores the map, the list of problems, and a small photo of each crack the AI found in your pictures. Only people in that team can open them. You can delete your account from the app.
 
 ## Built with
 
